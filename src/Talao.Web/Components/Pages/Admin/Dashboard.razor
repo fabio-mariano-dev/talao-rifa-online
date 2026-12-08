@@ -1,0 +1,86 @@
+@page "/admin"
+@rendermode InteractiveServer
+@implements IDisposable
+@inject RaffleService Raffles
+@inject RaffleEvents Events
+
+<PageTitle>Rifas · Organizador</PageTitle>
+
+<header class="admin-page-head">
+    <div>
+        <h1>Rifas</h1>
+        @if (_raffles is { Count: > 0 })
+        {
+            <p class="muted">@Fmt.Money(_raffles.Sum(r => r.Summary.AmountPaid)) recebidos · @Fmt.Money(_raffles.Sum(r => r.Summary.AmountPending)) aguardando pagamento</p>
+        }
+    </div>
+    <a class="btn btn-primary" href="/admin/rifas/nova"><Icon Name="plus" /> Nova rifa</a>
+</header>
+
+@if (_raffles is null)
+{
+    <p class="loading">Carregando…</p>
+}
+else if (_raffles.Count == 0)
+{
+    <div class="empty">
+        <p class="empty-title">Nenhuma rifa cadastrada.</p>
+        <p>Crie a primeira rifa informando o prêmio, a quantidade de números e a chave Pix.</p>
+        <a class="btn btn-primary" href="/admin/rifas/nova">Criar rifa</a>
+    </div>
+}
+else
+{
+    <div class="table-wrap">
+        <table class="table table-stack">
+            <thead>
+                <tr>
+                    <th scope="col">Rifa</th>
+                    <th scope="col">Situação</th>
+                    <th scope="col">Vendidos</th>
+                    <th scope="col" class="num">Recebido</th>
+                    <th scope="col" class="num">Pendente</th>
+                    <th scope="col">Sorteio</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in _raffles)
+                {
+                    var raffle = item.Raffle;
+                    <tr>
+                        <td data-label="Rifa">
+                            <a class="table-title" href="/admin/rifas/@raffle.Id">@raffle.Title</a>
+                            <span class="muted small">@raffle.PrizeName · @Fmt.Money(raffle.TicketPrice) por número</span>
+                        </td>
+                        <td data-label="Situação"><StatusTag Raffle="raffle.Status" /></td>
+                        <td data-label="Vendidos">
+                            <span class="mono">@item.Summary.Sold/@item.Summary.Total</span>
+                            <ProgressLine Summary="item.Summary" Compact="true" />
+                        </td>
+                        <td data-label="Recebido" class="num mono">@Fmt.Money(item.Summary.AmountPaid)</td>
+                        <td data-label="Pendente" class="num mono">@Fmt.Money(item.Summary.AmountPending)</td>
+                        <td data-label="Sorteio">@(raffle.DrawDate is { } d ? d.ToString("dd/MM/yyyy", Fmt.PtBr) : "—")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private List<RaffleListItem>? _raffles;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Events.Changed += OnChanged;
+        _raffles = await Raffles.ListAsync(includeDrafts: true);
+    }
+
+    private void OnChanged(int raffleId) => _ = InvokeAsync(async () =>
+    {
+        _raffles = await Raffles.ListAsync(includeDrafts: true);
+        StateHasChanged();
+    });
+
+    public void Dispose() => Events.Changed -= OnChanged;
+}

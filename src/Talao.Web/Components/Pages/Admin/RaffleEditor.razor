@@ -1,0 +1,268 @@
+@page "/admin/rifas/nova"
+@page "/admin/rifas/{Id:int}/editar"
+@rendermode InteractiveServer
+@using Talao.Core.Pix
+@inject RaffleService Raffles
+@inject NavigationManager Navigation
+
+<PageTitle>@(IsNew ? "Nova rifa" : "Editar rifa") · Organizador</PageTitle>
+
+<a class="back-link" href="@(IsNew ? "/admin" : $"/admin/rifas/{Id}")"><Icon Name="back" /> @(IsNew ? "Rifas" : _raffle?.Title)</a>
+
+<header class="admin-page-head">
+    <h1>@(IsNew ? "Nova rifa" : "Editar rifa")</h1>
+</header>
+
+@if (_input is null)
+{
+    <p class="loading">Carregando…</p>
+}
+else
+{
+    <EditForm Model="_input" OnValidSubmit="SaveAsync" class="settings" FormName="raffle-editor">
+        <DataAnnotationsValidator />
+
+        <section class="settings-section">
+            <div class="settings-intro">
+                <h2>A rifa</h2>
+                <p>O que aparece para os participantes na página pública.</p>
+            </div>
+            <div class="settings-fields">
+                <div class="field">
+                    <label class="field-label" for="title">Título</label>
+                    <InputText id="title" class="input" @bind-Value="_input.Title" maxlength="@Raffle.MaxTitleLength" />
+                    <ValidationMessage For="() => _input.Title" class="field-error" />
+                </div>
+                <div class="field">
+                    <label class="field-label" for="prize">Prêmio</label>
+                    <InputText id="prize" class="input" @bind-Value="_input.PrizeName" maxlength="@Raffle.MaxPrizeLength" />
+                    <ValidationMessage For="() => _input.PrizeName" class="field-error" />
+                </div>
+                <div class="field">
+                    <label class="field-label" for="description">Descrição <span class="optional">opcional</span></label>
+                    <InputTextArea id="description" class="input" rows="4" @bind-Value="_input.Description" maxlength="@Raffle.MaxDescriptionLength" />
+                    <p class="field-hint">Para que serve a arrecadação, como será o sorteio, como retirar o prêmio.</p>
+                    <ValidationMessage For="() => _input.Description" class="field-error" />
+                </div>
+                <div class="field field-narrow">
+                    <label class="field-label" for="draw-date">Data do sorteio <span class="optional">opcional</span></label>
+                    <InputDate id="draw-date" class="input" @bind-Value="_input.DrawDate" />
+                </div>
+            </div>
+        </section>
+
+        <section class="settings-section">
+            <div class="settings-intro">
+                <h2>Números e valor</h2>
+                <p>Mudar o valor não altera reservas já feitas. A quantidade só pode diminuir se os números removidos estiverem livres.</p>
+            </div>
+            <div class="settings-fields settings-fields-row">
+                <div class="field">
+                    <label class="field-label" for="count">Quantidade de números</label>
+                    <InputNumber id="count" class="input mono" @bind-Value="_input.TicketCount" min="@Raffle.MinTickets" max="@Raffle.MaxTickets" />
+                    <ValidationMessage For="() => _input.TicketCount" class="field-error" />
+                </div>
+                <div class="field">
+                    <label class="field-label" for="price">Valor por número (R$)</label>
+                    <InputNumber id="price" class="input mono" @bind-Value="_input.TicketPrice" step="0.01" min="0.5" />
+                    <ValidationMessage For="() => _input.TicketPrice" class="field-error" />
+                </div>
+                <p class="settings-note">Arrecadação máxima: <strong>@Fmt.Money(_input.TicketCount * _input.TicketPrice)</strong></p>
+            </div>
+        </section>
+
+        <section class="settings-section">
+            <div class="settings-intro">
+                <h2>Recebimento via Pix</h2>
+                <p>Usados para gerar o QR Code e o Pix Copia e Cola com o valor exato de cada reserva.</p>
+            </div>
+            <div class="settings-fields">
+                <div class="settings-fields-row">
+                    <div class="field field-narrow">
+                        <label class="field-label" for="key-type">Tipo de chave</label>
+                        <InputSelect id="key-type" class="input" @bind-Value="_input.PixKeyType">
+                            @foreach (var type in Enum.GetValues<PixKeyType>())
+                            {
+                                <option value="@type">@PixKey.Label(type)</option>
+                            }
+                        </InputSelect>
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="key">Chave Pix</label>
+                        <InputText id="key" class="input mono" @bind-Value="_input.PixKey" />
+                        <ValidationMessage For="() => _input.PixKey" class="field-error" />
+                    </div>
+                </div>
+                <div class="settings-fields-row">
+                    <div class="field">
+                        <label class="field-label" for="recipient">Nome do favorecido</label>
+                        <InputText id="recipient" class="input" @bind-Value="_input.PixRecipientName" maxlength="@PixSettings.MaxRecipientLength" />
+                        <ValidationMessage For="() => _input.PixRecipientName" class="field-error" />
+                    </div>
+                    <div class="field">
+                        <label class="field-label" for="city">Cidade</label>
+                        <InputText id="city" class="input" @bind-Value="_input.PixCity" maxlength="@PixSettings.MaxCityLength" />
+                        <ValidationMessage For="() => _input.PixCity" class="field-error" />
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        @if (!IsNew && _raffle is not null)
+        {
+            <section class="settings-section">
+                <div class="settings-intro">
+                    <h2>Foto do prêmio</h2>
+                    <p>JPG, PNG ou WebP com até 2 MB. Prefira uma imagem horizontal.</p>
+                </div>
+                <div class="settings-fields">
+                    <div class="image-field">
+                        @if (_raffle.HasImage)
+                        {
+                            <img class="image-preview" src="/rifa/@_raffle.Slug/imagem?v=@_raffle.UpdatedAt.Ticks" alt="Foto atual do prêmio" />
+                        }
+                        <div class="image-actions">
+                            <label class="btn btn-secondary file-button">
+                                @(_raffle.HasImage ? "Trocar foto" : "Enviar foto")
+                                <InputFile OnChange="UploadAsync" accept="image/jpeg,image/png,image/webp" />
+                            </label>
+                            @if (_raffle.HasImage)
+                            {
+                                <button type="button" class="btn btn-ghost" @onclick="RemoveImageAsync">Remover</button>
+                            }
+                        </div>
+                    </div>
+                    @if (_imageError is not null)
+                    {
+                        <p class="form-error" role="alert">@_imageError</p>
+                    }
+                </div>
+            </section>
+        }
+
+        <div class="settings-footer">
+            @if (_error is not null)
+            {
+                <p class="form-error" role="alert">@_error</p>
+            }
+            <div class="settings-footer-actions">
+                <a class="btn btn-ghost" href="@(IsNew ? "/admin" : $"/admin/rifas/{Id}")">Cancelar</a>
+                <button type="submit" class="btn btn-primary" disabled="@_saving">@(_saving ? "Salvando…" : IsNew ? "Criar rifa" : "Salvar alterações")</button>
+            </div>
+        </div>
+    </EditForm>
+
+    @if (!IsNew)
+    {
+        <section class="danger-zone">
+            <div>
+                <h2>Excluir rifa</h2>
+                <p>Só é possível excluir rifas sem reservas ativas. Para rifas em andamento, encerre as reservas.</p>
+            </div>
+            <button type="button" class="btn btn-danger-outline" @onclick="DeleteAsync">Excluir rifa</button>
+        </section>
+    }
+}
+
+<ConfirmDialog @ref="_confirm" />
+
+@code {
+    private RaffleInput? _input;
+    private Raffle? _raffle;
+    private string? _error;
+    private string? _imageError;
+    private bool _saving;
+    private ConfirmDialog _confirm = default!;
+
+    [Parameter] public int? Id { get; set; }
+
+    private bool IsNew => Id is null;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (IsNew)
+        {
+            _input = new RaffleInput();
+            return;
+        }
+
+        _raffle = await Raffles.FindAsync(Id!.Value);
+        if (_raffle is null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+        if (_raffle.Status == RaffleStatus.Drawn)
+        {
+            Navigation.NavigateTo($"/admin/rifas/{Id}");
+            return;
+        }
+        _input = RaffleInput.From(_raffle);
+    }
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        _error = null;
+        try
+        {
+            if (IsNew)
+            {
+                var created = await Raffles.CreateAsync(_input!);
+                if (created.Succeeded)
+                    Navigation.NavigateTo($"/admin/rifas/{created.Value!.Id}");
+                else
+                    _error = created.Error;
+            }
+            else
+            {
+                var updated = await Raffles.UpdateAsync(Id!.Value, _input!);
+                if (updated.Succeeded)
+                    Navigation.NavigateTo($"/admin/rifas/{Id}");
+                else
+                    _error = updated.Error;
+            }
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task UploadAsync(InputFileChangeEventArgs e)
+    {
+        _imageError = null;
+        var file = e.File;
+        if (file.Size > RaffleImage.MaxBytes)
+        {
+            _imageError = "A imagem deve ter até 2 MB.";
+            return;
+        }
+
+        using var buffer = new MemoryStream();
+        await file.OpenReadStream(RaffleImage.MaxBytes).CopyToAsync(buffer);
+        var result = await Raffles.SetImageAsync(Id!.Value, buffer.ToArray(), file.ContentType);
+        if (result.Succeeded)
+            _raffle = await Raffles.FindAsync(Id!.Value);
+        else
+            _imageError = result.Error;
+    }
+
+    private async Task RemoveImageAsync()
+    {
+        await Raffles.RemoveImageAsync(Id!.Value);
+        _raffle = await Raffles.FindAsync(Id!.Value);
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (!await _confirm.AskAsync("Excluir rifa", $"Excluir \"{_raffle?.Title}\"? Essa ação não pode ser desfeita.", "Excluir", danger: true))
+            return;
+
+        var result = await Raffles.DeleteAsync(Id!.Value);
+        if (result.Succeeded)
+            Navigation.NavigateTo("/admin");
+        else
+            _error = result.Error;
+    }
+}
