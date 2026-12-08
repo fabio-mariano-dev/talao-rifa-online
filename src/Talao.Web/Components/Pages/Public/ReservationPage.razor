@@ -1,0 +1,114 @@
+@page "/reserva/{Code}"
+@rendermode InteractiveServer
+@implements IDisposable
+@inject ReservationService Reservations
+@inject RaffleEvents Events
+@inject NavigationManager Navigation
+
+@if (_details is null)
+{
+    <PageTitle>Reserva · Talão</PageTitle>
+    <p class="loading">Carregando…</p>
+}
+else
+{
+    var r = _details.Reservation;
+    var raffle = _details.Raffle;
+
+    <PageTitle>Reserva @r.Code · Talão</PageTitle>
+
+    <a class="back-link" href="/rifa/@raffle.Slug"><Icon Name="back" /> @raffle.Title</a>
+
+    <header class="receipt-head">
+        <p class="eyebrow"><span class="mono">Reserva @r.Code</span> <StatusTag Reservation="r.Status" /></p>
+        <h1>@Heading(r.Status)</h1>
+        <p class="lede">@Explanation(r, raffle)</p>
+    </header>
+
+    <div class="receipt @(r.Status == ReservationStatus.Pending ? "" : "receipt-single")">
+        <section class="receipt-summary" aria-labelledby="resumo">
+            <h2 id="resumo" class="section-title">Resumo</h2>
+            @if (r.Numbers.Count > 0)
+            {
+                <ul class="chips chips-large" aria-label="Seus números">
+                    @foreach (var n in r.Numbers)
+                    {
+                        <li class="chip chip-static">@Fmt.Ticket(n, raffle.TicketCount)</li>
+                    }
+                </ul>
+            }
+            <dl class="summary-list">
+                <div><dt>Participante</dt><dd>@Text.FirstName(r.BuyerName)</dd></div>
+                <div><dt>Rifa</dt><dd>@raffle.Title</dd></div>
+                <div><dt>Prêmio</dt><dd>@raffle.PrizeName</dd></div>
+                @if (raffle.DrawDate is { } date)
+                {
+                    <div><dt>Sorteio</dt><dd>@Fmt.LongDateWithYear(date)</dd></div>
+                }
+                <div><dt>Quantidade</dt><dd>@r.Numbers.Count × @Fmt.Money(r.UnitPrice)</dd></div>
+                <div class="summary-total"><dt>Total</dt><dd>@Fmt.Money(r.Total)</dd></div>
+                <div><dt>Reservado em</dt><dd>@Fmt.DateTime(r.CreatedAt)</dd></div>
+                @if (r.PaidAt is { } paidAt)
+                {
+                    <div><dt>Pagamento confirmado</dt><dd>@Fmt.DateTime(paidAt)</dd></div>
+                }
+            </dl>
+            <p class="muted small">Guarde o código <strong class="mono">@r.Code</strong> ou consulte suas reservas pelo celular em <a href="/minhas-reservas">Minhas reservas</a>.</p>
+        </section>
+
+        @if (r.Status == ReservationStatus.Pending && r.Total > 0)
+        {
+            <div class="receipt-payment">
+                <PixPayment Pix="raffle.Pix" Amount="r.Total" TxId="@r.Code" />
+                <ol class="steps">
+                    <li>Pague o valor exato de <strong>@Fmt.Money(r.Total)</strong>.</li>
+                    <li>Se puder, envie o comprovante para quem organiza a rifa.</li>
+                    <li>Quando o pagamento for confirmado, esta página é atualizada e seus números aparecem como pagos.</li>
+                </ol>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private ReservationDetails? _details;
+
+    [Parameter] public string Code { get; set; } = "";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Events.Changed -= OnRaffleChanged;
+        Events.Changed += OnRaffleChanged;
+        _details = await Reservations.FindByCodeAsync(Code);
+        if (_details is null)
+            Navigation.NotFound();
+    }
+
+    private void OnRaffleChanged(int raffleId)
+    {
+        if (_details?.Raffle.Id != raffleId)
+            return;
+        _ = InvokeAsync(async () =>
+        {
+            _details = await Reservations.FindByCodeAsync(Code) ?? _details;
+            StateHasChanged();
+        });
+    }
+
+    private static string Heading(ReservationStatus status) => status switch
+    {
+        ReservationStatus.Paid => "Pagamento confirmado",
+        ReservationStatus.Cancelled => "Reserva cancelada",
+        _ => "Números reservados",
+    };
+
+    private static string Explanation(ReservationView r, Raffle raffle) => r.Status switch
+    {
+        ReservationStatus.Paid => "Seus números estão garantidos. Boa sorte no sorteio!",
+        ReservationStatus.Cancelled => "Esta reserva foi cancelada e os números voltaram a ficar disponíveis.",
+        _ when raffle.Status == RaffleStatus.Drawn => "O sorteio desta rifa já foi realizado.",
+        _ => "Seus números ficam separados até a confirmação do pagamento. Faça o Pix abaixo.",
+    };
+
+    public void Dispose() => Events.Changed -= OnRaffleChanged;
+}

@@ -1,0 +1,85 @@
+@page "/minhas-reservas"
+@rendermode InteractiveServer
+@inject ReservationService Reservations
+
+<PageTitle>Minhas reservas · Talão</PageTitle>
+
+<header class="page-intro">
+    <h1>Minhas reservas</h1>
+    <p class="lede">Informe o celular usado na reserva para ver seus números e a situação do pagamento.</p>
+</header>
+
+<form class="lookup" @onsubmit="SearchAsync" novalidate>
+    <label class="field-label" for="lookup-phone">Celular</label>
+    <div class="lookup-row">
+        <input id="lookup-phone" class="input" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(11) 98765-4321"
+               maxlength="20" @bind="_phone" @bind:event="oninput" />
+        <button type="submit" class="btn btn-primary" disabled="@_searching"><Icon Name="search" /> Consultar</button>
+    </div>
+    @if (_error is not null)
+    {
+        <p class="form-error" role="alert">@_error</p>
+    }
+</form>
+
+@if (_results is not null)
+{
+    @if (_results.Count == 0)
+    {
+        <div class="empty">
+            <p class="empty-title">Nenhuma reserva encontrada para este celular.</p>
+            <p>Confira o número digitado. Reservas canceladas não aparecem aqui.</p>
+        </div>
+    }
+    else
+    {
+        <ul class="lookup-results">
+            @foreach (var item in _results)
+            {
+                var r = item.Reservation;
+                <li>
+                    <a class="lookup-item" href="/reserva/@r.Code">
+                        <span class="lookup-item-main">
+                            <span class="lookup-item-title">@item.Raffle.Title</span>
+                            <span class="muted small mono">@r.Code · @Fmt.ShortDateTime(r.CreatedAt)</span>
+                        </span>
+                        <span class="lookup-item-numbers mono">@string.Join("  ", r.Numbers.Select(n => Fmt.Ticket(n, item.Raffle.TicketCount)))</span>
+                        <span class="lookup-item-side">
+                            <StatusTag Reservation="r.Status" />
+                            <strong>@Fmt.Money(r.Total)</strong>
+                        </span>
+                        <Icon Name="chevron" Class="lookup-item-arrow" />
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+}
+
+@code {
+    private string? _phone;
+    private string? _error;
+    private bool _searching;
+    private List<ReservationDetails>? _results;
+
+    private async Task SearchAsync()
+    {
+        _error = null;
+        if (BrazilianPhone.Normalize(_phone) is null)
+        {
+            _error = "Informe um celular válido com DDD.";
+            _results = null;
+            return;
+        }
+
+        _searching = true;
+        try
+        {
+            _results = await Reservations.FindByPhoneAsync(_phone);
+        }
+        finally
+        {
+            _searching = false;
+        }
+    }
+}
