@@ -258,6 +258,8 @@ else if (Raffle.Status == RaffleStatus.Closed)
             var result = await Reservations.ReserveAsync(Raffle.Id, new ReserveRequest(_name, _phone, _selected.ToList()));
             if (result.Succeeded)
             {
+                // The live refresh triggered by this reservation must not report these numbers as lost.
+                _selected.Clear();
                 Navigation.NavigateTo($"/reserva/{result.Reservation!.Code}");
                 return;
             }
