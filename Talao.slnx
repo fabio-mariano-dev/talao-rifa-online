@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Talao.Core/Talao.Core.csproj" />
+    <Project Path="src/Talao.Web/Talao.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Talao.Tests/Talao.Tests.csproj" />
+  </Folder>
+</Solution>
