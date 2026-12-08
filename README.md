@@ -1,4 +1,4 @@
-# Talão — rifas online com Pix
+# Talão - rifas online com Pix
 
 [![CI](https://github.com/fabio-mariano-dev/talao-rifa-online/actions/workflows/ci.yml/badge.svg)](https://github.com/fabio-mariano-dev/talao-rifa-online/actions/workflows/ci.yml)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
@@ -11,7 +11,7 @@ O projeto começou como uma ferramenta para uma rifa beneficente real, controlad
 
 ## Demonstração
 
-[![Vídeo de demonstração: reserva, pagamento com Pix, confirmação pelo organizador e sorteio](docs/video/talao-demo-capa.png)](https://github.com/fabio-mariano-dev/talao-rifa-online/blob/main/docs/video/talao-demo.mp4)
+https://github.com/user-attachments/assets/0335b2ee-7281-40b5-8403-aec45c0e023b
 
 Da escolha dos números ao sorteio: reserva, pagamento com Pix, confirmação pelo organizador (o comprovante do participante se atualiza sozinho) e registro do número sorteado.
 
