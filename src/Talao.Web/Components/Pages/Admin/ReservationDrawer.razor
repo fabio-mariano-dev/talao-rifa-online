@@ -1,0 +1,204 @@
+@* Details and actions for one reservation, shown beside the reservations table or the number map. *@
+@inject ReservationService Reservations
+@inject NavigationManager Navigation
+
+<Modal Title="@($"Reserva {Reservation.Code}")" Drawer="true" OnClose="OnClose">
+    <ChildContent>
+        <div class="drawer-status">
+            <StatusTag Reservation="Reservation.Status" />
+            <span class="muted small">Criada em @Fmt.DateTime(Reservation.CreatedAt)</span>
+        </div>
+
+        @if (_editing)
+        {
+            <form class="form" @onsubmit="SaveBuyerAsync" novalidate>
+                <div class="field">
+                    <label class="field-label" for="edit-name">Nome</label>
+                    <input id="edit-name" class="input" @bind="_name" maxlength="@ReservationRules.MaxNameLength" />
+                </div>
+                <div class="field">
+                    <label class="field-label" for="edit-phone">Celular</label>
+                    <input id="edit-phone" class="input" type="tel" @bind="_phone" maxlength="20" />
+                </div>
+                <div class="inline-actions">
+                    <button type="submit" class="btn btn-primary btn-small">Salvar</button>
+                    <button type="button" class="btn btn-ghost btn-small" @onclick="() => _editing = false">Cancelar</button>
+                </div>
+            </form>
+        }
+        else
+        {
+            <dl class="summary-list">
+                <div><dt>Participante</dt><dd>@Reservation.BuyerName</dd></div>
+                <div>
+                    <dt>Celular</dt>
+                    <dd>
+                        <a href="@WhatsAppLink()" target="_blank" rel="noopener">@BrazilianPhone.Format(Reservation.BuyerPhone)</a>
+                    </dd>
+                </div>
+                <div><dt>Quantidade</dt><dd>@Reservation.Numbers.Count × @Fmt.Money(Reservation.UnitPrice)</dd></div>
+                <div class="summary-total"><dt>Total</dt><dd>@Fmt.Money(Reservation.Total)</dd></div>
+                @if (Reservation.PaidAt is { } paid)
+                {
+                    <div><dt>Pago em</dt><dd>@Fmt.DateTime(paid)</dd></div>
+                }
+                @if (Reservation.CancelledAt is { } cancelled)
+                {
+                    <div><dt>Cancelada em</dt><dd>@Fmt.DateTime(cancelled)</dd></div>
+                }
+            </dl>
+        }
+
+        @if (Reservation.Numbers.Count > 0)
+        {
+            <h3 class="drawer-subtitle">Números</h3>
+            <ul class="chips">
+                @foreach (var n in Reservation.Numbers)
+                {
+                    var number = n;
+                    <li>
+                        @if (CanEditPending)
+                        {
+                            <button type="button" class="chip" title="Liberar este número" aria-label="Liberar número @Fmt.Ticket(number, Raffle.TicketCount)"
+                                    @onclick="() => ReleaseAsync(number)">
+                                @Fmt.Ticket(number, Raffle.TicketCount) <Icon Name="close" Size="12" />
+                            </button>
+                        }
+                        else
+                        {
+                            <span class="chip chip-static">@Fmt.Ticket(number, Raffle.TicketCount)</span>
+                        }
+                    </li>
+                }
+            </ul>
+            @if (CanEditPending)
+            {
+                <p class="field-hint">Toque em um número para liberá-lo sem cancelar o restante da reserva.</p>
+            }
+        }
+
+        @if (_error is not null)
+        {
+            <p class="form-error" role="alert">@_error</p>
+        }
+        @if (Raffle.Status == RaffleStatus.Drawn)
+        {
+            <p class="notice">A rifa já foi sorteada; esta reserva não pode mais ser alterada.</p>
+        }
+    </ChildContent>
+    <Footer>
+        @if (Raffle.Status != RaffleStatus.Drawn && Reservation.Status != ReservationStatus.Cancelled)
+        {
+            <div class="drawer-actions">
+                @if (Reservation.Status == ReservationStatus.Pending)
+                {
+                    <button type="button" class="btn btn-primary btn-block" @onclick="ConfirmAsync" disabled="@_busy">
+                        <Icon Name="check" /> Confirmar pagamento de @Fmt.Money(Reservation.Total)
+                    </button>
+                }
+                <a class="btn btn-secondary btn-block" href="@WhatsAppLink()" target="_blank" rel="noopener">
+                    <Icon Name="message" /> @(Reservation.Status == ReservationStatus.Pending ? "Cobrar no WhatsApp" : "Enviar confirmação no WhatsApp")
+                </a>
+                <div class="drawer-secondary">
+                    <button type="button" class="btn btn-ghost btn-small" @onclick="StartEdit"><Icon Name="edit" /> Editar dados</button>
+                    @if (Reservation.Status == ReservationStatus.Paid)
+                    {
+                        <button type="button" class="btn btn-ghost btn-small" @onclick="UndoAsync">Desfazer pagamento</button>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn btn-ghost btn-small btn-ghost-danger" @onclick="CancelAsync">Cancelar reserva</button>
+                    }
+                </div>
+            </div>
+        }
+    </Footer>
+</Modal>
+
+<ConfirmDialog @ref="_confirm" />
+
+@code {
+    private ConfirmDialog _confirm = default!;
+    private bool _editing;
+    private bool _busy;
+    private string? _name;
+    private string? _phone;
+    private string? _error;
+
+    [Parameter, EditorRequired] public ReservationView Reservation { get; set; } = default!;
+    [Parameter, EditorRequired] public Raffle Raffle { get; set; } = default!;
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private bool CanEditPending => Reservation.Status == ReservationStatus.Pending && Raffle.Status != RaffleStatus.Drawn;
+
+    private string FormattedNumbers => string.Join(", ", Reservation.Numbers.Select(n => Fmt.Ticket(n, Raffle.TicketCount)));
+
+    private async Task ConfirmAsync()
+    {
+        if (await _confirm.AskAsync("Confirmar pagamento",
+                $"Confirmar o recebimento de {Fmt.Money(Reservation.Total)} de {Reservation.BuyerName}?", "Confirmar pagamento"))
+            await RunAsync(() => Reservations.ConfirmPaymentAsync(Reservation.Id));
+    }
+
+    private async Task UndoAsync()
+    {
+        if (await _confirm.AskAsync("Desfazer pagamento",
+                "A reserva volta a aguardar pagamento e os números continuam separados.", "Desfazer"))
+            await RunAsync(() => Reservations.UndoPaymentAsync(Reservation.Id));
+    }
+
+    private async Task CancelAsync()
+    {
+        if (await _confirm.AskAsync("Cancelar reserva",
+                $"Os números {FormattedNumbers} voltam a ficar disponíveis para outras pessoas.", "Cancelar reserva", danger: true))
+            await RunAsync(() => Reservations.CancelAsync(Reservation.Id));
+    }
+
+    private async Task ReleaseAsync(int number)
+    {
+        var last = Reservation.Numbers.Count == 1 ? " Como é o único número, a reserva será cancelada." : "";
+        if (await _confirm.AskAsync("Liberar número",
+                $"Liberar o número {Fmt.Ticket(number, Raffle.TicketCount)} desta reserva?{last}", "Liberar", danger: true))
+            await RunAsync(() => Reservations.ReleaseNumberAsync(Reservation.Id, number));
+    }
+
+    private void StartEdit()
+    {
+        _name = Reservation.BuyerName;
+        _phone = BrazilianPhone.Format(Reservation.BuyerPhone);
+        _error = null;
+        _editing = true;
+    }
+
+    private async Task SaveBuyerAsync()
+    {
+        await RunAsync(() => Reservations.UpdateBuyerAsync(Reservation.Id, _name, _phone));
+        if (_error is null)
+            _editing = false;
+    }
+
+    private async Task RunAsync(Func<Task<Result>> action)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var result = await action();
+            _error = result.Error;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private string WhatsAppLink()
+    {
+        var link = $"{Navigation.BaseUri}reserva/{Reservation.Code}";
+        var first = Text.FirstName(Reservation.BuyerName);
+        var message = Reservation.Status == ReservationStatus.Paid
+            ? $"Olá, {first}! Confirmamos o pagamento da sua reserva {Reservation.Code} na rifa \"{Raffle.Title}\". Números: {FormattedNumbers}. Boa sorte! {link}"
+            : $"Olá, {first}! Sua reserva {Reservation.Code} na rifa \"{Raffle.Title}\" ({FormattedNumbers}) está aguardando o Pix de {Fmt.Money(Reservation.Total)}. O QR Code está aqui: {link}";
+        return $"https://wa.me/55{Reservation.BuyerPhone}?text={Uri.EscapeDataString(message)}";
+    }
+}
