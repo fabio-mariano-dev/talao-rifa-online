@@ -221,6 +221,16 @@ public sealed class ReservationService(
         return new ReservationDetails(view, raffle);
     }
 
+    /// <summary>The active reservation holding a number, if any.</summary>
+    public async Task<ReservationView?> FindHolderAsync(int raffleId, int number, CancellationToken ct = default)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync(ct);
+        return await db.Reservations.AsNoTracking()
+            .Where(r => r.RaffleId == raffleId && r.Tickets.Any(t => t.Number == number))
+            .Select(ToView)
+            .FirstOrDefaultAsync(ct);
+    }
+
     /// <summary>Reservations made with a phone number, newest first, for the "my numbers" page.</summary>
     public async Task<List<ReservationDetails>> FindByPhoneAsync(string? phone, CancellationToken ct = default)
     {

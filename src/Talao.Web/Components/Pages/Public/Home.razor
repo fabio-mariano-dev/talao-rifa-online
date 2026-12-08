@@ -1,0 +1,66 @@
+@page "/"
+@inject RaffleService Raffles
+
+<PageTitle>Rifas · Talão</PageTitle>
+
+<header class="page-intro">
+    <h1>Rifas abertas</h1>
+    <p class="lede">Escolha seus números, reserve com nome e celular e pague na hora com Pix.</p>
+</header>
+
+@if (_raffles is null)
+{
+    <p class="loading">Carregando…</p>
+}
+else if (_raffles.Count == 0)
+{
+    <div class="empty">
+        <p class="empty-title">Nenhuma rifa publicada no momento.</p>
+        <p>Volte mais tarde ou fale com quem organiza a rifa.</p>
+    </div>
+}
+else
+{
+    <ol class="raffle-list">
+        @foreach (var item in _raffles)
+        {
+            var raffle = item.Raffle;
+            <li class="raffle-row">
+                <a class="raffle-row-link" href="/rifa/@raffle.Slug">
+                    @if (raffle.HasImage)
+                    {
+                        <img class="raffle-row-image" src="/rifa/@raffle.Slug/imagem" alt="" loading="lazy" />
+                    }
+                    else
+                    {
+                        <span class="raffle-row-image raffle-row-placeholder" aria-hidden="true"><BrandMark /></span>
+                    }
+                    <span class="raffle-row-main">
+                        <span class="raffle-row-meta">
+                            <StatusTag Raffle="raffle.Status" />
+                            @if (raffle.DrawDate is { } date)
+                            {
+                                <span>Sorteio em @Fmt.LongDate(date)</span>
+                            }
+                        </span>
+                        <span class="raffle-row-title">@raffle.Title</span>
+                        <span class="raffle-row-prize">@raffle.PrizeName</span>
+                    </span>
+                    <span class="raffle-row-side">
+                        <span class="raffle-row-price"><strong>@Fmt.Money(raffle.TicketPrice)</strong> por número</span>
+                        <ProgressLine Summary="item.Summary" Compact="true" />
+                        <span class="raffle-row-sold">@Fmt.Percent(item.Summary.SoldRatio) vendido</span>
+                    </span>
+                    <Icon Name="chevron" Size="20" Class="raffle-row-arrow" />
+                </a>
+            </li>
+        }
+    </ol>
+}
+
+@code {
+    private List<RaffleListItem>? _raffles;
+
+    protected override async Task OnInitializedAsync() =>
+        _raffles = await Raffles.ListAsync(includeDrafts: false);
+}

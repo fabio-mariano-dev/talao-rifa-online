@@ -1,0 +1,290 @@
+@page "/rifa/{Slug}"
+@rendermode InteractiveServer
+@implements IDisposable
+@inject RaffleService Raffles
+@inject ReservationService Reservations
+@inject RaffleEvents Events
+@inject NavigationManager Navigation
+
+@if (_board is null)
+{
+    <PageTitle>Carregando · Talão</PageTitle>
+    <p class="loading">@(_notFound ? "" : "Carregando…")</p>
+    return;
+}
+
+<PageTitle>@Raffle.Title · Talão</PageTitle>
+
+<section class="raffle-head">
+    <div class="raffle-intro">
+        <p class="eyebrow">
+            <StatusTag Raffle="Raffle.Status" />
+            @if (Raffle.DrawDate is { } date)
+            {
+                <span>Sorteio em @Fmt.LongDateWithYear(date)</span>
+            }
+        </p>
+        <h1 class="display">@Raffle.Title</h1>
+        @if (!string.IsNullOrWhiteSpace(Raffle.Description))
+        {
+            <p class="lede">@Raffle.Description</p>
+        }
+        <dl class="facts">
+            <div><dt>Prêmio</dt><dd>@Raffle.PrizeName</dd></div>
+            <div><dt>Valor por número</dt><dd>@Fmt.Money(Raffle.TicketPrice)</dd></div>
+            <div><dt>Disponíveis</dt><dd>@Fmt.Count(_board.Summary.Available, "número", "números")</dd></div>
+        </dl>
+        <ProgressLine Summary="_board.Summary" />
+    </div>
+    @if (Raffle.HasImage)
+    {
+        <figure class="prize-photo">
+            <img src="/rifa/@Raffle.Slug/imagem?v=@Raffle.UpdatedAt.Ticks" alt="Foto do prêmio: @Raffle.PrizeName" />
+        </figure>
+    }
+</section>
+
+@if (Raffle.Status == RaffleStatus.Drawn && Raffle.WinningNumber is { } winning)
+{
+    <section class="result-banner" aria-live="polite">
+        <Icon Name="trophy" Size="28" />
+        <div>
+            <p class="result-label">Número sorteado</p>
+            <p class="result-number mono">@Fmt.Ticket(winning, Raffle.TicketCount)</p>
+        </div>
+        <p class="result-holder">
+            @if (_winner is { Status: ReservationStatus.Paid })
+            {
+                <span>Parabéns, <strong>@Text.FirstName(_winner.BuyerName)</strong>!</span>
+            }
+            else
+            {
+                <span>Este número não foi vendido. A organização vai informar como o prêmio será definido.</span>
+            }
+        </p>
+    </section>
+}
+else if (Raffle.Status == RaffleStatus.Closed)
+{
+    <p class="notice">As reservas desta rifa foram encerradas. Aguarde o resultado do sorteio.</p>
+}
+
+<div class="raffle-body @(CanReserve ? "" : "raffle-body-full")">
+    <section class="board-area" aria-labelledby="numeros">
+        <div class="board-toolbar">
+            <h2 id="numeros" class="section-title">Números</h2>
+            <BoardLegend ShowSelected="CanReserve" />
+            @if (CanReserve)
+            {
+                <div class="board-actions">
+                    <label class="switch">
+                        <input type="checkbox" @bind="_availableOnly" />
+                        <span>Só disponíveis</span>
+                    </label>
+                    <button type="button" class="btn btn-ghost btn-small" @onclick="PickRandom" disabled="@(_board.Summary.Available == _selected.Count)">
+                        <Icon Name="shuffle" /> Escolher para mim
+                    </button>
+                </div>
+            }
+        </div>
+
+        @if (_notice is not null)
+        {
+            <p class="notice notice-warning" role="status">
+                @_notice
+                <button type="button" class="icon-button" aria-label="Fechar aviso" @onclick="() => _notice = null"><Icon Name="close" /></button>
+            </p>
+        }
+
+        <TicketBoard States="_board.States" Selected="_selected" OnSelect="Toggle" AvailableOnly="_availableOnly"
+                     Interactive="CanReserve" WinningNumber="Raffle.WinningNumber" />
+    </section>
+
+    @if (CanReserve)
+    {
+        <aside class="checkout @(_selected.Count > 0 ? "has-selection" : "") @(_sheetOpen ? "is-open" : "")" aria-labelledby="checkout-title">
+            <button type="button" class="checkout-summary" @onclick="() => _sheetOpen = !_sheetOpen" aria-expanded="@(_sheetOpen ? "true" : "false")">
+                <span><strong>@Fmt.Count(_selected.Count, "número", "números")</strong> · @Fmt.Money(Total)</span>
+                <span class="checkout-summary-action">@(_sheetOpen ? "Fechar" : "Continuar")</span>
+            </button>
+
+            <div class="checkout-panel">
+                <h2 id="checkout-title" class="section-title">Sua reserva</h2>
+
+                @if (_selected.Count == 0)
+                {
+                    <p class="checkout-empty">Toque nos números que deseja. Eles ficam guardados aqui até você confirmar.</p>
+                }
+                else
+                {
+                    <ul class="chips" aria-label="Números escolhidos">
+                        @foreach (var n in _selected.Order())
+                        {
+                            var number = n;
+                            <li>
+                                <button type="button" class="chip" aria-label="Remover número @Fmt.Ticket(number, Raffle.TicketCount)" @onclick="() => Toggle(number)">
+                                    @Fmt.Ticket(number, Raffle.TicketCount) <Icon Name="close" Size="12" />
+                                </button>
+                            </li>
+                        }
+                    </ul>
+                    <p class="checkout-total">
+                        <span>@_selected.Count × @Fmt.Money(Raffle.TicketPrice)</span>
+                        <strong>@Fmt.Money(Total)</strong>
+                    </p>
+
+                    <form class="form" @onsubmit="ReserveAsync" novalidate>
+                        <div class="field">
+                            <label class="field-label" for="buyer-name">Nome completo</label>
+                            <input id="buyer-name" class="input" type="text" autocomplete="name" maxlength="@ReservationRules.MaxNameLength"
+                                   @bind="_name" @bind:event="oninput" />
+                        </div>
+                        <div class="field">
+                            <label class="field-label" for="buyer-phone">Celular (WhatsApp)</label>
+                            <input id="buyer-phone" class="input" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="(11) 98765-4321"
+                                   maxlength="20" @bind="_phone" @bind:event="oninput" />
+                            <p class="field-hint">Usado só pelo organizador para falar sobre a sua reserva.</p>
+                        </div>
+                        @if (_error is not null)
+                        {
+                            <p class="form-error" role="alert">@_error</p>
+                        }
+                        <button type="submit" class="btn btn-primary btn-block btn-large" disabled="@_submitting">
+                            @(_submitting ? "Reservando…" : $"Reservar e pagar {Fmt.Money(Total)}")
+                        </button>
+                        <button type="button" class="btn btn-ghost btn-block" @onclick="Clear">Limpar seleção</button>
+                    </form>
+                }
+            </div>
+        </aside>
+    }
+</div>
+
+@code {
+    private RaffleBoard? _board;
+    private ReservationView? _winner;
+    private bool _notFound;
+    private readonly HashSet<int> _selected = [];
+    private bool _availableOnly;
+    private bool _sheetOpen;
+    private bool _submitting;
+    private string? _name;
+    private string? _phone;
+    private string? _error;
+    private string? _notice;
+
+    [Parameter] public string Slug { get; set; } = "";
+
+    private Raffle Raffle => _board!.Raffle;
+    private bool CanReserve => Raffle.AcceptsReservations;
+    private decimal Total => _selected.Count * Raffle.TicketPrice;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Events.Changed -= OnRaffleChanged;
+        Events.Changed += OnRaffleChanged;
+        await LoadAsync();
+        if (_board is null)
+        {
+            _notFound = true;
+            Navigation.NotFound();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        _board = await Raffles.GetPublicBoardAsync(Slug);
+        if (_board is null)
+            return;
+
+        _winner = Raffle is { Status: RaffleStatus.Drawn, WinningNumber: { } number }
+            ? await Reservations.FindHolderAsync(Raffle.Id, number)
+            : null;
+
+        // Someone else may have taken a number that is in this visitor's selection.
+        var lost = _selected.Where(n => !Raffle.IsValidNumber(n) || _board.StateOf(n) != TicketState.Available).Order().ToList();
+        if (lost.Count > 0)
+        {
+            _selected.ExceptWith(lost);
+            _notice = Lost(lost);
+        }
+        if (!CanReserve)
+            _selected.Clear();
+    }
+
+    private void OnRaffleChanged(int raffleId)
+    {
+        if (_board?.Raffle.Id != raffleId)
+            return;
+        _ = InvokeAsync(async () =>
+        {
+            await LoadAsync();
+            StateHasChanged();
+        });
+    }
+
+    private void Toggle(int number)
+    {
+        _error = null;
+        if (_selected.Remove(number))
+            return;
+        if (_board!.StateOf(number) == TicketState.Available)
+            _selected.Add(number);
+    }
+
+    private void PickRandom()
+    {
+        var free = Enumerable.Range(1, Raffle.TicketCount)
+            .Where(n => _board!.StateOf(n) == TicketState.Available && !_selected.Contains(n))
+            .ToList();
+        if (free.Count > 0)
+            _selected.Add(free[Random.Shared.Next(free.Count)]);
+    }
+
+    private void Clear()
+    {
+        _selected.Clear();
+        _error = null;
+        _sheetOpen = false;
+    }
+
+    private async Task ReserveAsync()
+    {
+        if (_submitting)
+            return;
+        _submitting = true;
+        _error = null;
+        try
+        {
+            var result = await Reservations.ReserveAsync(Raffle.Id, new ReserveRequest(_name, _phone, _selected.ToList()));
+            if (result.Succeeded)
+            {
+                Navigation.NavigateTo($"/reserva/{result.Reservation!.Code}");
+                return;
+            }
+
+            _error = result.Error;
+            if (result.Unavailable.Count > 0)
+            {
+                _selected.ExceptWith(result.Unavailable);
+                _error = $"{result.Error} {Lost(result.Unavailable)}";
+                await LoadAsync();
+                _notice = null;
+            }
+        }
+        finally
+        {
+            _submitting = false;
+        }
+    }
+
+    private string Lost(IReadOnlyList<int> numbers)
+    {
+        var list = string.Join(", ", numbers.Select(n => Fmt.Ticket(n, Raffle.TicketCount)));
+        return numbers.Count == 1
+            ? $"O número {list} não está mais disponível e saiu da sua seleção."
+            : $"Os números {list} não estão mais disponíveis e saíram da sua seleção.";
+    }
+
+    public void Dispose() => Events.Changed -= OnRaffleChanged;
+}
