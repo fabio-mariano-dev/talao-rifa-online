@@ -4,7 +4,6 @@ namespace Talao.Core.Pix;
 
 public static class PixQrCode
 {
-    /// <summary>Renders the payload as a self-contained SVG document.</summary>
     public static string ToSvg(string payload)
     {
         using var generator = new QRCodeGenerator();

@@ -1,5 +1,3 @@
-@* Usage: var ok = await confirm.AskAsync("Título", "Mensagem", "Confirmar"); *@
-
 @if (_request is { } request)
 {
     <Modal Title="@request.Title" OnClose="() => Answer(false)" Class="modal-small">

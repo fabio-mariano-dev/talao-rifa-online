@@ -7,12 +7,9 @@ using Talao.Core.Pix;
 
 namespace Talao.Core.Services;
 
-/// <summary>Creating, editing and running raffles (organizer side) plus the public read models.</summary>
 public sealed class RaffleService(IDbContextFactory<TalaoDbContext> dbFactory, RaffleEvents events, TimeProvider clock)
 {
     private static readonly string[] AllowedImageTypes = ["image/jpeg", "image/png", "image/webp"];
-
-    // ---------- Queries ----------
 
     public async Task<List<RaffleListItem>> ListAsync(bool includeDrafts, CancellationToken ct = default)
     {
@@ -52,7 +49,6 @@ public sealed class RaffleService(IDbContextFactory<TalaoDbContext> dbFactory, R
         return await db.Raffles.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id, ct);
     }
 
-    /// <summary>Board for the public page; drafts are not returned.</summary>
     public async Task<RaffleBoard?> GetPublicBoardAsync(string slug, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
@@ -97,8 +93,6 @@ public sealed class RaffleService(IDbContextFactory<TalaoDbContext> dbFactory, R
 
         return new RaffleBoard(raffle, states, new RaffleSummary(raffle.TicketCount, reserved, paid, amountPaid, amountPending));
     }
-
-    // ---------- Commands ----------
 
     public async Task<Result<Raffle>> CreateAsync(RaffleInput input, CancellationToken ct = default)
     {
@@ -182,7 +176,7 @@ public sealed class RaffleService(IDbContextFactory<TalaoDbContext> dbFactory, R
             (RaffleStatus.Draft, RaffleStatus.Open) => true,
             (RaffleStatus.Open, RaffleStatus.Closed) => true,
             (RaffleStatus.Closed, RaffleStatus.Open) => true,
-            (RaffleStatus.Drawn, RaffleStatus.Closed) => true, // undo a result recorded by mistake
+            (RaffleStatus.Drawn, RaffleStatus.Closed) => true,
             _ => false,
         };
         if (!allowed)
@@ -201,10 +195,6 @@ public sealed class RaffleService(IDbContextFactory<TalaoDbContext> dbFactory, R
         return Result.Ok();
     }
 
-    /// <summary>
-    /// Records the winning number (the draw itself usually happens outside the system, e.g. by the
-    /// Loteria Federal result) and closes the raffle.
-    /// </summary>
     public async Task<Result<DrawOutcome>> RecordDrawAsync(int raffleId, int winningNumber, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
@@ -242,8 +232,6 @@ public sealed class RaffleService(IDbContextFactory<TalaoDbContext> dbFactory, R
         var deleted = await db.Raffles.Where(r => r.Id == raffleId).ExecuteDeleteAsync(ct);
         return deleted == 0 ? Result.Fail("Rifa não encontrada.") : Result.Ok();
     }
-
-    // ---------- Prize image ----------
 
     public async Task<Result> SetImageAsync(int raffleId, byte[] content, string contentType, CancellationToken ct = default)
     {
@@ -291,8 +279,6 @@ public sealed class RaffleService(IDbContextFactory<TalaoDbContext> dbFactory, R
             .Join(db.RaffleImages, r => r.Id, i => i.RaffleId, (r, i) => i)
             .FirstOrDefaultAsync(ct);
     }
-
-    // ---------- Helpers ----------
 
     private static Result Validate(RaffleInput input, out string pixKey)
     {

@@ -8,7 +8,6 @@ using Talao.Core.Domain;
 
 namespace Talao.Core.Services;
 
-/// <summary>Reserving numbers (participant side) and handling payments (organizer side).</summary>
 public sealed class ReservationService(
     IDbContextFactory<TalaoDbContext> dbFactory,
     RaffleEvents events,
@@ -31,11 +30,6 @@ public sealed class ReservationService(
         r.PaidAt,
         r.CancelledAt);
 
-    /// <summary>
-    /// Reserves the numbers for a participant, all or nothing. Numbers are claimed with a single
-    /// conditional UPDATE inside a write transaction, so two people can never end up with the same number:
-    /// if any of them was taken in the meantime, nothing is reserved and the taken ones are reported.
-    /// </summary>
     public async Task<ReserveResult> ReserveAsync(int raffleId, ReserveRequest request, CancellationToken ct = default)
     {
         var name = ReservationRules.ValidateName(request.BuyerName);
@@ -78,6 +72,7 @@ public sealed class ReservationService(
         db.Reservations.Add(reservation);
         await db.SaveChangesAsync(ct);
 
+        // Only free tickets are claimed, so two concurrent reservations can never share a number.
         var claimed = await db.Tickets
             .Where(t => t.RaffleId == raffleId && numbers.Contains(t.Number) && t.ReservationId == null)
             .ExecuteUpdateAsync(s => s.SetProperty(t => t.ReservationId, reservation.Id), ct);
@@ -119,7 +114,6 @@ public sealed class ReservationService(
             r.PaidAt = null;
         });
 
-    /// <summary>Cancels a pending reservation and frees its numbers. Paid reservations must have the payment undone first.</summary>
     public async Task<Result> CancelAsync(int reservationId, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
@@ -140,7 +134,6 @@ public sealed class ReservationService(
         return Result.Ok();
     }
 
-    /// <summary>Frees a single number of a pending reservation. Releasing the last one cancels the reservation.</summary>
     public async Task<Result> ReleaseNumberAsync(int reservationId, int number, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
@@ -191,8 +184,6 @@ public sealed class ReservationService(
         return Result.Ok();
     }
 
-    // ---------- Queries ----------
-
     public async Task<List<ReservationView>> ListAsync(int raffleId, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
@@ -221,7 +212,6 @@ public sealed class ReservationService(
         return new ReservationDetails(view, raffle);
     }
 
-    /// <summary>The active reservation holding a number, if any.</summary>
     public async Task<ReservationView?> FindHolderAsync(int raffleId, int number, CancellationToken ct = default)
     {
         await using var db = await dbFactory.CreateDbContextAsync(ct);
@@ -231,7 +221,6 @@ public sealed class ReservationService(
             .FirstOrDefaultAsync(ct);
     }
 
-    /// <summary>Reservations made with a phone number, newest first, for the "my numbers" page.</summary>
     public async Task<List<ReservationDetails>> FindByPhoneAsync(string? phone, CancellationToken ct = default)
     {
         var normalized = BrazilianPhone.Normalize(phone);
@@ -251,8 +240,6 @@ public sealed class ReservationService(
             .Select(v => new ReservationDetails(v, raffles[v.RaffleId]))
             .ToList();
     }
-
-    // ---------- Helpers ----------
 
     private async Task<Result> TransitionAsync(int reservationId, ReservationStatus expected, CancellationToken ct, Action<Reservation, DateTime> apply)
     {

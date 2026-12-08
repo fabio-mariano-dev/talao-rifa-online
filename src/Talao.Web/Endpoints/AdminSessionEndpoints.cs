@@ -16,8 +16,6 @@ public static class AdminSessionEndpoints
 
     public static void MapAdminSession(this IEndpointRouteBuilder app)
     {
-        // The login form is rendered by a Razor component and posts here, so the attempt can be
-        // rate limited and antiforgery-validated like any other form endpoint.
         app.MapPost("/admin/sessao", SignInAsync).RequireRateLimiting(LoginRateLimitPolicy);
         app.MapPost("/admin/sair", (Delegate)SignOutAsync).RequireAuthorization();
     }

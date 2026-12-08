@@ -1,5 +1,3 @@
-@* Dialog shell used for confirmations, forms and the reservation drawer. *@
-
 <div class="modal-backdrop @(Drawer ? "is-drawer" : "")" @onclick="Close">
     <div class="modal @(Drawer ? "modal-drawer" : "") @Class" role="dialog" aria-modal="true" aria-labelledby="@_titleId"
          @onclick:stopPropagation="true">

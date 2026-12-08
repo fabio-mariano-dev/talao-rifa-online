@@ -1,6 +1,5 @@
 namespace Talao.Core.Common;
 
-/// <summary>Outcome of an operation that can fail for a reason the user should see.</summary>
 public class Result
 {
     protected Result(string? error) => Error = error;
@@ -17,7 +16,6 @@ public sealed class Result<T> : Result
 {
     internal Result(T? value, string? error) : base(error) => Value = value;
 
-    /// <summary>The value; only meaningful when <see cref="Result.Succeeded"/> is true.</summary>
     public T? Value { get; }
 
     public static new Result<T> Fail(string error) => new(default, error);

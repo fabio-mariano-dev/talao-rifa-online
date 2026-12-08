@@ -1,6 +1,5 @@
 namespace Talao.Core.Common;
 
-/// <summary>Checks the first bytes of a file, so the declared content type can't be spoofed.</summary>
 public static class ImageSignature
 {
     public static bool Matches(ReadOnlySpan<byte> content, string contentType) => contentType switch

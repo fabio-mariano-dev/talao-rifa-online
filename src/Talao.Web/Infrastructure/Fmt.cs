@@ -2,7 +2,6 @@ using System.Globalization;
 
 namespace Talao.Web.Infrastructure;
 
-/// <summary>Display formatting in Brazilian Portuguese and São Paulo time.</summary>
 public static class Fmt
 {
     public static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
@@ -11,7 +10,6 @@ public static class Fmt
 
     public static string Money(decimal value) => value.ToString("C", PtBr);
 
-    /// <summary>Pads numbers to the width of the largest one, so "7" reads "007" in a 300-number raffle.</summary>
     public static string Ticket(int number, int ticketCount) =>
         number.ToString(CultureInfo.InvariantCulture).PadLeft(ticketCount.ToString(CultureInfo.InvariantCulture).Length, '0');
 

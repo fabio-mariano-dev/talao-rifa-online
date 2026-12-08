@@ -13,7 +13,6 @@ public sealed class TalaoDbContext(DbContextOptions<TalaoDbContext> options) : D
 
     protected override void ConfigureConventions(ModelConfigurationBuilder builder)
     {
-        // All timestamps are UTC; make sure they come back from the database marked as such.
         builder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
         builder.Properties<decimal>().HavePrecision(10, 2);
     }

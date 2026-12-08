@@ -5,10 +5,6 @@ using Talao.Core.Services;
 
 namespace Talao.Web.Infrastructure;
 
-/// <summary>
-/// Fills an empty database with a fictional raffle so the application can be explored right after
-/// cloning. Enabled only through configuration ("DemoData:Enabled"), which is on in Development.
-/// </summary>
 public static class DemoDataSeeder
 {
     private static readonly (string Name, string Phone)[] People =

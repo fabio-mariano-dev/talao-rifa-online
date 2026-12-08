@@ -1,5 +1,3 @@
-@* The grid of numbers. Public visitors pick available numbers; the organizer can open any taken one. *@
-
 <div class="board @(Interactive ? "" : "board-readonly")" role="group" aria-label="Números da rifa">
     @for (var number = 1; number <= States.Length; number++)
     {

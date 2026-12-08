@@ -52,7 +52,6 @@ public static class RaffleFileEndpoints
         return Results.File(bytes, "text/csv; charset=utf-8", $"reservas-{raffle.Slug}.csv");
     }
 
-    /// <summary>Quotes a value and neutralizes formula injection (cells starting with = + - @).</summary>
     private static string Cell(string value)
     {
         if (value.Length > 0 && "=+-@\t\r".Contains(value[0]))

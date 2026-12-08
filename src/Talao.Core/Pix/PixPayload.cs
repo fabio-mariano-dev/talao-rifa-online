@@ -4,18 +4,13 @@ using Talao.Core.Common;
 
 namespace Talao.Core.Pix;
 
-/// <summary>
-/// Builds the "Pix Copia e Cola" text (static BR Code, EMV QRCPS-MPM format) that banking apps
-/// read from a QR code. Reference: Banco Central do Brasil, "Manual de Padrões para Iniciação do Pix".
-/// </summary>
+// Static BR Code (EMV), as described in Banco Central's "Manual de Padrões para Iniciação do Pix".
 public static class PixPayload
 {
     private const int MaxNameLength = 25;
     private const int MaxCityLength = 15;
     private const int MaxTxIdLength = 25;
 
-    /// <param name="key">Key already in canonical form (see <see cref="PixKey.Normalize"/>).</param>
-    /// <param name="txId">Identifier shown in the recipient's statement; letters and digits only.</param>
     public static string Build(string key, string recipientName, string city, decimal? amount, string? txId)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
@@ -43,7 +38,6 @@ public static class PixPayload
         return sb.Append(Crc16(sb.ToString()).ToString("X4")).ToString();
     }
 
-    /// <summary>CRC-16/CCITT-FALSE (polynomial 0x1021, initial value 0xFFFF), as required by the BR Code.</summary>
     public static ushort Crc16(string data)
     {
         ushort crc = 0xFFFF;

@@ -13,19 +13,16 @@ CultureInfo.DefaultThreadCurrentUICulture = Fmt.PtBr;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ---------- Data ----------
 var connectionString = ResolveDatabasePath(
     builder.Configuration.GetConnectionString("Talao") ?? throw new InvalidOperationException("Configure 'ConnectionStrings:Talao'."),
     builder.Environment.ContentRootPath);
 builder.Services.AddDbContextFactory<TalaoDbContext>(o => o.UseSqlite(connectionString));
 
-// ---------- Domain ----------
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<RaffleEvents>();
 builder.Services.AddSingleton<RaffleService>();
 builder.Services.AddSingleton<ReservationService>();
 
-// ---------- Admin authentication ----------
 builder.Services.AddOptions<AdminOptions>()
     .Bind(builder.Configuration.GetSection(AdminOptions.Section))
     .ValidateDataAnnotations()
@@ -58,7 +55,6 @@ builder.Services.AddRateLimiter(o =>
     };
 });
 
-// ---------- UI ----------
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
@@ -97,8 +93,6 @@ app.MapRazorComponents<App>()
 
 app.Run();
 
-// Relative SQLite paths are resolved from the application folder (not the shell's current
-// directory), and the folder is created on first run.
 static string ResolveDatabasePath(string connectionString, string contentRoot)
 {
     var builder = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(connectionString);
@@ -116,7 +110,6 @@ static async Task PrepareDatabaseAsync(WebApplication app)
     await using (var db = await dbFactory.CreateDbContextAsync())
     {
         await db.Database.MigrateAsync();
-        // WAL lets visitors keep reading the board while a reservation is being written.
         await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;");
     }
 
@@ -124,5 +117,4 @@ static async Task PrepareDatabaseAsync(WebApplication app)
         await DemoDataSeeder.SeedAsync(app.Services);
 }
 
-/// <summary>Entry point marker, used by the integration tests.</summary>
 public partial class Program;

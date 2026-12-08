@@ -6,7 +6,6 @@ namespace Talao.Core.Common;
 
 public static partial class Text
 {
-    /// <summary>Trims and collapses repeated whitespace. Returns an empty string for null.</summary>
     public static string Clean(string? value) => Whitespace().Replace(value ?? "", " ").Trim();
 
     public static string DigitsOnly(string? value) =>
@@ -24,7 +23,6 @@ public static partial class Text
         return sb.ToString().Normalize(NormalizationForm.FormC);
     }
 
-    /// <summary>"Rifa de Natal — 2026!" becomes "rifa-de-natal-2026".</summary>
     public static string Slugify(string value, int maxLength = 60)
     {
         var ascii = RemoveDiacritics(Clean(value)).ToLowerInvariant();
@@ -34,7 +32,6 @@ public static partial class Text
         return slug.Length == 0 ? "rifa" : slug;
     }
 
-    /// <summary>First word of a name, used where the full name should not be exposed.</summary>
     public static string FirstName(string name)
     {
         var clean = Clean(name);

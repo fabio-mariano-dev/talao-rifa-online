@@ -9,7 +9,6 @@ public enum PixKeyType
     Random = 4,
 }
 
-/// <summary>Where participants send their payment. Stored as an owned type of <see cref="Raffle"/>.</summary>
 public sealed class PixSettings
 {
     public const int MaxRecipientLength = 60;

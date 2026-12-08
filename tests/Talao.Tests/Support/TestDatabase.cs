@@ -6,10 +6,6 @@ using Talao.Core.Services;
 
 namespace Talao.Tests.Support;
 
-/// <summary>
-/// A real SQLite database in a temporary file, migrated like production. A file (rather than
-/// in-memory) is used so concurrent connections behave as they do in the running application.
-/// </summary>
 public sealed class TestDatabase : IDisposable
 {
     private readonly string _path = Path.Combine(Path.GetTempPath(), $"talao-test-{Guid.NewGuid():N}.db");

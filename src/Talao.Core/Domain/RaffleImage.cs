@@ -1,6 +1,5 @@
 namespace Talao.Core.Domain;
 
-/// <summary>Prize photo, kept in its own table so loading a raffle never pulls the bytes.</summary>
 public sealed class RaffleImage
 {
     public const int MaxBytes = 2 * 1024 * 1024;

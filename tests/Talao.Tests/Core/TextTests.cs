@@ -31,7 +31,7 @@ public class TextTests
     [Theory]
     [InlineData("98765-4321")]
     [InlineData("(01) 98765-4321")]
-    [InlineData("(11) 88765-4321")] // 11 digits must be a mobile number starting with 9
+    [InlineData("(11) 88765-4321")]
     [InlineData("")]
     [InlineData(null)]
     public void Phone_normalize_rejects_invalid_numbers(string? input)

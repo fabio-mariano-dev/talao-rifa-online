@@ -8,10 +8,6 @@ public static class PixKey
 {
     private const int MaxKeyLength = 77;
 
-    /// <summary>
-    /// Validates a key for the given type and returns it in the canonical form used by the
-    /// Pix directory (CPF/CNPJ digits only, phone as +55..., lower-case e-mail and random key).
-    /// </summary>
     public static Result<string> Normalize(PixKeyType type, string? input)
     {
         var value = Text.Clean(input);
@@ -52,7 +48,6 @@ public static class PixKey
         }
     }
 
-    /// <summary>Human-friendly version of a canonical key, for display.</summary>
     public static string Display(PixKeyType type, string key) => type switch
     {
         PixKeyType.Cpf when key.Length == 11 => $"{key[..3]}.{key[3..6]}.{key[6..9]}-{key[9..]}",

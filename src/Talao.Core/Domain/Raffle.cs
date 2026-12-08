@@ -2,16 +2,9 @@ namespace Talao.Core.Domain;
 
 public enum RaffleStatus
 {
-    /// <summary>Being set up; not visible to the public.</summary>
     Draft = 0,
-
-    /// <summary>Public and accepting reservations.</summary>
     Open = 1,
-
-    /// <summary>Public, but no longer accepting reservations.</summary>
     Closed = 2,
-
-    /// <summary>The winning number has been recorded.</summary>
     Drawn = 3,
 }
 

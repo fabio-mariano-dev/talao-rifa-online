@@ -201,7 +201,6 @@ else if (Raffle.Status == RaffleStatus.Closed)
             ? await Reservations.FindHolderAsync(Raffle.Id, number)
             : null;
 
-        // Someone else may have taken a number that is in this visitor's selection.
         var lost = _selected.Where(n => !Raffle.IsValidNumber(n) || _board.StateOf(n) != TicketState.Available).Order().ToList();
         if (lost.Count > 0)
         {

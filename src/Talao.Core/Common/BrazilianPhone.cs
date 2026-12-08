@@ -1,12 +1,7 @@
 namespace Talao.Core.Common;
 
-/// <summary>Validation and formatting for Brazilian phone numbers (DDD + 8 or 9 digits).</summary>
 public static class BrazilianPhone
 {
-    /// <summary>
-    /// Returns the number as digits only (e.g. "11987654321"), accepting an optional +55 prefix,
-    /// or null when it is not a plausible Brazilian number.
-    /// </summary>
     public static string? Normalize(string? input)
     {
         var digits = Text.DigitsOnly(input);
@@ -16,14 +11,13 @@ public static class BrazilianPhone
         if (digits.Length is not (10 or 11))
             return null;
         if (digits[0] == '0' || digits[1] == '0')
-            return null; // DDDs go from 11 to 99
+            return null;
         if (digits.Length == 11 && digits[2] != '9')
-            return null; // mobile numbers start with 9
+            return null;
 
         return digits;
     }
 
-    /// <summary>"11987654321" becomes "(11) 98765-4321".</summary>
     public static string Format(string digits) => digits.Length switch
     {
         11 => $"({digits[..2]}) {digits[2..7]}-{digits[7..]}",

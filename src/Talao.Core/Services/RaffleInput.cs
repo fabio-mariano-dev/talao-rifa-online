@@ -3,7 +3,6 @@ using Talao.Core.Domain;
 
 namespace Talao.Core.Services;
 
-/// <summary>Data entered by the organizer to create or edit a raffle.</summary>
 public sealed class RaffleInput
 {
     [Required(ErrorMessage = "Informe o título.")]

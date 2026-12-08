@@ -5,10 +5,6 @@ using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Talao.Tests.Web;
 
-/// <summary>
-/// Runs the real application in memory (with its demo data and a throwaway SQLite file) and checks
-/// the HTTP surface: public pages, admin protection, sign-in and file endpoints.
-/// </summary>
 public sealed partial class WebAppTests : IClassFixture<WebAppTests.AppFactory>
 {
     private const string DemoSlug = "rifa-solidaria-da-biblioteca-comunitaria";
@@ -22,7 +18,7 @@ public sealed partial class WebAppTests : IClassFixture<WebAppTests.AppFactory>
         var html = await GetHtmlAsync("/");
 
         Assert.Contains("Rifa Solidária da Biblioteca Comunitária", html);
-        Assert.DoesNotContain("Cesta de Natal", html); // the demo draft
+        Assert.DoesNotContain("Cesta de Natal", html);
     }
 
     [Fact]
@@ -113,7 +109,6 @@ public sealed partial class WebAppTests : IClassFixture<WebAppTests.AppFactory>
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
-    /// <summary>Blazor encodes non-ASCII characters as entities; decode so assertions read naturally.</summary>
     private async Task<string> GetHtmlAsync(string url) => WebUtility.HtmlDecode(await Client().GetStringAsync(url));
 
     private HttpClient Client() =>

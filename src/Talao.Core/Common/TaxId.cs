@@ -1,6 +1,5 @@
 namespace Talao.Core.Common;
 
-/// <summary>Check-digit validation for CPF and CNPJ numbers.</summary>
 public static class TaxId
 {
     public static bool IsValidCpf(string? value)

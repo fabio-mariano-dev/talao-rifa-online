@@ -2,10 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Talao.Web.Infrastructure;
 
-/// <summary>
-/// The organizer's credentials. There is a single administrator account, configured outside the
-/// code (user secrets, environment variables or the hosting panel), never committed to the repository.
-/// </summary>
 public sealed class AdminOptions
 {
     public const string Section = "Admin";
