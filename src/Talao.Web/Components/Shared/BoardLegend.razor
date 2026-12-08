@@ -1,0 +1,13 @@
+<ul class="legend" aria-label="Legenda">
+    <li><i class="swatch is-available"></i>Disponível</li>
+    @if (ShowSelected)
+    {
+        <li><i class="swatch is-selected"></i>Sua escolha</li>
+    }
+    <li><i class="swatch is-reserved"></i>Reservado</li>
+    <li><i class="swatch is-paid"></i>Pago</li>
+</ul>
+
+@code {
+    [Parameter] public bool ShowSelected { get; set; } = true;
+}

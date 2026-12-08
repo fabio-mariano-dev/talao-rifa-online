@@ -1,0 +1,59 @@
+@* The grid of numbers. Public visitors pick available numbers; the organizer can open any taken one. *@
+
+<div class="board @(Interactive ? "" : "board-readonly")" role="group" aria-label="Números da rifa">
+    @for (var number = 1; number <= States.Length; number++)
+    {
+        var n = number;
+        var state = States[n - 1];
+        if (AvailableOnly && state != TicketState.Available && Selected?.Contains(n) != true)
+            continue;
+
+        var selected = Selected?.Contains(n) == true;
+        var enabled = Interactive && (AdminMode || state == TicketState.Available);
+        <button type="button"
+                class="ticket @CssClass(n, state, selected)"
+                disabled="@(!enabled)"
+                aria-pressed="@(AdminMode ? null : selected ? "true" : "false")"
+                aria-label="@Label(n, state, selected)"
+                title="@Label(n, state, selected)"
+                @onclick="() => OnSelect.InvokeAsync(n)">@Fmt.Ticket(n, States.Length)</button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public TicketState[] States { get; set; } = [];
+    [Parameter] public IReadOnlySet<int>? Selected { get; set; }
+    [Parameter] public IReadOnlySet<int>? Highlighted { get; set; }
+    [Parameter] public EventCallback<int> OnSelect { get; set; }
+    [Parameter] public bool AvailableOnly { get; set; }
+    [Parameter] public bool AdminMode { get; set; }
+    [Parameter] public bool Interactive { get; set; } = true;
+    [Parameter] public int? WinningNumber { get; set; }
+
+    private string CssClass(int number, TicketState state, bool selected)
+    {
+        var css = state switch
+        {
+            TicketState.Paid => "is-paid",
+            TicketState.Reserved => "is-reserved",
+            _ => selected ? "is-selected" : "is-available",
+        };
+        if (number == WinningNumber)
+            css += " is-winner";
+        if (Highlighted?.Contains(number) == true)
+            css += " is-highlighted";
+        return css;
+    }
+
+    private string Label(int number, TicketState state, bool selected)
+    {
+        var text = state switch
+        {
+            TicketState.Paid => "pago",
+            TicketState.Reserved => "reservado",
+            _ => selected ? "selecionado" : "disponível",
+        };
+        var winner = number == WinningNumber ? ", sorteado" : "";
+        return $"Número {Fmt.Ticket(number, States.Length)}, {text}{winner}";
+    }
+}

@@ -1,0 +1,31 @@
+@inherits LayoutComponentBase
+
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+<header class="site-header">
+    <div class="wrap site-header-inner">
+        <a class="brand" href="/" aria-label="Talão, página inicial">
+            <BrandMark />
+            <span>Talão</span>
+        </a>
+        <nav class="site-nav" aria-label="Principal">
+            <NavLink href="/" Match="NavLinkMatch.All">Rifas</NavLink>
+            <NavLink href="/minhas-reservas">Minhas reservas</NavLink>
+        </nav>
+    </div>
+</header>
+
+<main id="conteudo" class="wrap site-main">
+    @Body
+</main>
+
+<footer class="site-footer">
+    <div class="wrap">
+        <span>Talão — rifas com pagamento via Pix.</span>
+        <a href="/admin">Área do organizador</a>
+    </div>
+</footer>
+
+<div id="blazor-error-ui" data-nosnippet>
+    Algo deu errado. <a href="." class="reload">Recarregar a página</a>
+    <button class="dismiss" type="button" aria-label="Fechar">×</button>
+</div>

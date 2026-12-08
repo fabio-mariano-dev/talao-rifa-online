@@ -1,0 +1,31 @@
+@inject IJSRuntime JS
+
+<button type="button" class="btn @Class" @onclick="CopyAsync" aria-live="polite">
+    @if (_copied)
+    {
+        <Icon Name="check" /> <span>Copiado</span>
+    }
+    else
+    {
+        <Icon Name="copy" /> <span>@Label</span>
+    }
+</button>
+
+@code {
+    private bool _copied;
+
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+    [Parameter] public string Label { get; set; } = "Copiar";
+    [Parameter] public string Class { get; set; } = "btn-secondary";
+
+    private async Task CopyAsync()
+    {
+        _copied = await JS.InvokeAsync<bool>("talao.copy", Text);
+        if (!_copied)
+            return;
+
+        StateHasChanged();
+        await Task.Delay(2000);
+        _copied = false;
+    }
+}

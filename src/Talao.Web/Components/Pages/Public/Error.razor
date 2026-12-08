@@ -1,0 +1,23 @@
+@page "/erro"
+@using System.Diagnostics
+
+<PageTitle>Erro · Talão</PageTitle>
+
+<div class="empty empty-page">
+    <h1>Não foi possível concluir</h1>
+    <p>Ocorreu um erro inesperado. Tente novamente em alguns instantes.</p>
+    @if (RequestId is not null)
+    {
+        <p class="muted small">Código para suporte: <span class="mono">@RequestId</span></p>
+    }
+    <a class="btn btn-primary" href="/">Voltar ao início</a>
+</div>
+
+@code {
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    private string? RequestId { get; set; }
+
+    protected override void OnInitialized() =>
+        RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+}

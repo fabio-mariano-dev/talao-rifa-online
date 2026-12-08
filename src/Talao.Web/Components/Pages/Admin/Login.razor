@@ -1,0 +1,41 @@
+@page "/admin/entrar"
+@layout PublicLayout
+@attribute [AllowAnonymous]
+
+<PageTitle>Entrar · Talão</PageTitle>
+
+<div class="login">
+    <form class="login-form" method="post" action="/admin/sessao" data-enhance="false">
+        <AntiforgeryToken />
+        <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+        <h1>Área do organizador</h1>
+        <p class="muted">Entre para cadastrar rifas e confirmar pagamentos.</p>
+
+        @if (ErrorMessage is not null)
+        {
+            <p class="form-error" role="alert">@ErrorMessage</p>
+        }
+
+        <div class="field">
+            <label class="field-label" for="username">Usuário</label>
+            <input id="username" class="input" name="username" autocomplete="username" required autofocus />
+        </div>
+        <div class="field">
+            <label class="field-label" for="password">Senha</label>
+            <input id="password" class="input" name="password" type="password" autocomplete="current-password" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-large">Entrar</button>
+    </form>
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "erro")] private string? Error { get; set; }
+    [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
+
+    private string? ErrorMessage => Error switch
+    {
+        "credenciais" => "Usuário ou senha incorretos.",
+        "limite" => "Muitas tentativas seguidas. Aguarde um minuto e tente de novo.",
+        _ => null,
+    };
+}

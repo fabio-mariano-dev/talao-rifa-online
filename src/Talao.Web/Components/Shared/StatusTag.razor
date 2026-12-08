@@ -1,0 +1,18 @@
+<span class="tag tag-@Tone">@Text</span>
+
+@code {
+    [Parameter] public ReservationStatus? Reservation { get; set; }
+    [Parameter] public RaffleStatus? Raffle { get; set; }
+
+    private string Text => Reservation is { } r ? StatusText.Of(r) : Raffle is { } f ? StatusText.Of(f) : "";
+
+    private string Tone => (Reservation, Raffle) switch
+    {
+        (ReservationStatus.Pending, _) => "pending",
+        (ReservationStatus.Paid, _) => "paid",
+        (ReservationStatus.Cancelled, _) => "muted",
+        (_, RaffleStatus.Open) => "open",
+        (_, RaffleStatus.Drawn) => "ink",
+        _ => "muted",
+    };
+}

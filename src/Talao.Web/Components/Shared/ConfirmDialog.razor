@@ -1,0 +1,35 @@
+@* Usage: var ok = await confirm.AskAsync("Título", "Mensagem", "Confirmar"); *@
+
+@if (_request is { } request)
+{
+    <Modal Title="@request.Title" OnClose="() => Answer(false)" Class="modal-small">
+        <ChildContent>
+            <p>@request.Message</p>
+        </ChildContent>
+        <Footer>
+            <button type="button" class="btn btn-ghost" @onclick="() => Answer(false)">Voltar</button>
+            <button type="button" class="btn @(request.Danger ? "btn-danger" : "btn-primary")" @onclick="() => Answer(true)">@request.ConfirmLabel</button>
+        </Footer>
+    </Modal>
+}
+
+@code {
+    private sealed record Request(string Title, string Message, string ConfirmLabel, bool Danger, TaskCompletionSource<bool> Completion);
+
+    private Request? _request;
+
+    public Task<bool> AskAsync(string title, string message, string confirmLabel, bool danger = false)
+    {
+        _request?.Completion.TrySetResult(false);
+        _request = new Request(title, message, confirmLabel, danger, new TaskCompletionSource<bool>());
+        StateHasChanged();
+        return _request.Completion.Task;
+    }
+
+    private void Answer(bool confirmed)
+    {
+        var request = _request;
+        _request = null;
+        request?.Completion.TrySetResult(confirmed);
+    }
+}

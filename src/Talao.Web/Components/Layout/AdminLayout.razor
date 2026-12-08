@@ -1,0 +1,29 @@
+@inherits LayoutComponentBase
+
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+<header class="admin-header">
+    <div class="wrap admin-header-inner">
+        <a class="brand brand-inverse" href="/admin">
+            <BrandMark />
+            <span>Talão</span>
+            <span class="brand-tag">Organizador</span>
+        </a>
+        <nav class="admin-nav" aria-label="Administração">
+            <NavLink href="/admin" Match="NavLinkMatch.Prefix">Rifas</NavLink>
+            <a href="/" target="_blank" rel="noopener">Ver site <Icon Name="external" /></a>
+            <form method="post" action="/admin/sair" data-enhance="false">
+                <AntiforgeryToken />
+                <button type="submit" class="admin-nav-button">Sair</button>
+            </form>
+        </nav>
+    </div>
+</header>
+
+<main id="conteudo" class="wrap admin-main">
+    @Body
+</main>
+
+<div id="blazor-error-ui" data-nosnippet>
+    Algo deu errado. <a href="." class="reload">Recarregar a página</a>
+    <button class="dismiss" type="button" aria-label="Fechar">×</button>
+</div>

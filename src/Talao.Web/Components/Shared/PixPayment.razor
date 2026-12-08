@@ -1,0 +1,35 @@
+@using Talao.Core.Pix
+
+<section class="pix" aria-labelledby="pix-title">
+    <h2 id="pix-title" class="section-title">Pagar com Pix</h2>
+    <div class="pix-grid">
+        <div class="pix-qr" role="img" aria-label="QR Code Pix de @Fmt.Money(Amount)">@((MarkupString)_svg)</div>
+        <div class="pix-details">
+            <p class="pix-amount"><span>Valor</span><strong>@Fmt.Money(Amount)</strong></p>
+            <p class="pix-hint">Abra o app do seu banco, escolha <em>Pix › Ler QR Code</em> ou use o código abaixo em <em>Pix Copia e Cola</em>.</p>
+            <label class="field-label" for="pix-code">Pix Copia e Cola</label>
+            <textarea id="pix-code" class="pix-code" readonly rows="3">@_payload</textarea>
+            <CopyButton Text="@_payload" Label="Copiar código" Class="btn-primary btn-block" />
+        </div>
+    </div>
+    <dl class="pix-key">
+        <div><dt>Chave (@PixKey.Label(Pix.KeyType))</dt><dd class="mono">@PixKey.Display(Pix.KeyType, Pix.Key)</dd></div>
+        <div><dt>Favorecido</dt><dd>@Pix.RecipientName</dd></div>
+        <div><dt>Identificador</dt><dd class="mono">@TxId</dd></div>
+    </dl>
+</section>
+
+@code {
+    private string _payload = "";
+    private string _svg = "";
+
+    [Parameter, EditorRequired] public PixSettings Pix { get; set; } = default!;
+    [Parameter, EditorRequired] public decimal Amount { get; set; }
+    [Parameter, EditorRequired] public string TxId { get; set; } = "";
+
+    protected override void OnParametersSet()
+    {
+        _payload = PixPayload.Build(Pix.Key, Pix.RecipientName, Pix.City, Amount, TxId);
+        _svg = PixQrCode.ToSvg(_payload);
+    }
+}

@@ -1,0 +1,22 @@
+<div class="progress @(Compact ? "progress-compact" : "")">
+    @if (!Compact)
+    {
+        <div class="progress-label">
+            <span><strong>@Summary.Sold.ToString("N0", Fmt.PtBr)</strong> de @Summary.Total.ToString("N0", Fmt.PtBr) números vendidos</span>
+            <span class="progress-percent">@Fmt.Percent(Summary.SoldRatio)</span>
+        </div>
+    }
+    <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="@Summary.Total" aria-valuenow="@Summary.Sold"
+         aria-label="Números vendidos">
+        <span class="progress-paid" style="width:@Width(Summary.PaidRatio)"></span>
+        <span class="progress-reserved" style="width:@Width(Summary.SoldRatio - Summary.PaidRatio)"></span>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public RaffleSummary Summary { get; set; } = default!;
+    [Parameter] public bool Compact { get; set; }
+
+    private static string Width(double ratio) =>
+        Math.Clamp(ratio * 100, 0, 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "%";
+}
