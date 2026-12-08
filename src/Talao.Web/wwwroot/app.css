@@ -500,6 +500,7 @@ a.table-title:hover { color: var(--accent); }
 .table-hover tbody tr:hover { background: rgba(255, 255, 255, .55); }
 .numbers-cell { font-size: 13px; color: var(--ink-2); max-width: 280px; }
 .row-actions { text-align: right; white-space: nowrap; }
+.row-actions .btn { vertical-align: middle; }
 .row-actions .btn + .btn { margin-left: 4px; }
 
 /* Settings form */
