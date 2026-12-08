@@ -9,6 +9,12 @@ Sistema web para organizar rifas beneficentes. O participante escolhe os número
 
 O projeto começou como uma ferramenta para uma rifa beneficente real, controlada até então por mensagens e anotações. Os pontos que mais importavam eram três: garantir que um número nunca fosse vendido para duas pessoas, saber exatamente quem já tinha pago e evitar erros na hora de fazer o Pix.
 
+## Demonstração
+
+[![Vídeo de demonstração: reserva, pagamento com Pix, confirmação pelo organizador e sorteio](docs/video/talao-demo-capa.png)](https://github.com/fabio-mariano-dev/talao-rifa-online/blob/main/docs/video/talao-demo.mp4)
+
+Da escolha dos números ao sorteio: reserva, pagamento com Pix, confirmação pelo organizador (o comprovante do participante se atualiza sozinho) e registro do número sorteado.
+
 ![Página pública da rifa com números selecionados](docs/screenshots/raffle-desktop.png)
 
 ## Funcionalidades
